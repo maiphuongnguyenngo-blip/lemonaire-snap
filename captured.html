@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Lemonaire Snap — Photobooth (Full)</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;700&family=Playfair+Display:ital,wght@1,600&display=swap');
+  :root{
+    --bg:#fffcec; --accent:#f7c843; --soft:#fff6d6;
+    --pink:#ff4fa7; --pink-pastel:#ffd4ec;
+    --leaf:#9fe29a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:linear-gradient(180deg,var(--bg),#fff9e6);font-family:Montserrat,system-ui,Arial;color:#222;display:flex;flex-direction:column;align-items:center;padding:18px}
+  .title{display:flex;align-items:center;gap:12px}
+  h1{font-family:'Playfair Display',serif;margin:0;color:var(--accent)}
+  
+  /* ✨ Glow shimmering text */
+  .banner-text{
+    font-style:italic;
+    font-size:1.2rem;
+    font-weight:600;
+    margin-top:4px;
+    position:relative;
+    display:inline-block;
+    color:#d9a72f;
+    overflow:hidden;
+  }
+  .banner-text::after{
+    content:"";
+    position:absolute;
+    top:0;
+    left:-120%;
+    width:100%;
+    height:100%;
+    background:linear-gradient(
+      120deg,
+      transparent 0%,
+      rgba(255,255,255,0.9) 45%,
+      transparent 100%
+    );
+    animation:shineMove 2.5s infinite;
+  }
+  @keyframes shineMove {
+    0% { left:-120%; }
+    100% { left:120%; }
+  }
+
+  .stage{width:100%;max-width:1200px;display:flex;gap:20px;margin-top:18px}
+  .panel{flex:1;background:var(--soft);padding:16px;border-radius:16px;box-shadow:0 6px 26px rgba(0,0,0,0.06)}
+  .preview-frame{width:100%;height:560px;border-radius:14px;background:#f3f3f3;overflow:hidden;position:relative;border:6px solid rgba(255,235,160,0.5);display:flex;align-items:center;justify-content:center}
+  video{width:100%;height:100%;object-fit:cover;display:block}
+  .countdown{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:96px;color:var(--pink);background:radial-gradient(circle,var(--pink-pastel),transparent 60%);padding:12px 20px;border-radius:18px;display:none;font-weight:900;text-shadow:0 4px 20px rgba(0,0,0,0.08)}
+  .mode-row{display:flex;gap:8px;justify-content:center;margin-top:12px}
+  .mode-btn{padding:10px 14px;border-radius:12px;border:0;font-weight:800;cursor:pointer;background:#fff}
+  .mode-btn.active{box-shadow:0 6px 16px rgba(0,0,0,0.06);background:linear-gradient(180deg,#fff,#fff6e6)}
+  .controls{display:flex;gap:12px;align-items:center;justify-content:center;margin-top:10px}
+  .btn{padding:8px 12px;border-radius:10px;border:0;font-weight:700;cursor:pointer}
+  .btn-pink{background:var(--pink-pastel);color:var(--pink)}
+  .shutter{width:72px;height:72px;border-radius:50%;background:#fff1d6;display:flex;align-items:center;justify-content:center;font-size:28px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,0.08)}
+  .time-row{display:flex;gap:8px;justify-content:center;margin-top:8px}
+  .time-btn{padding:8px 12px;border-radius:10px;border:0;background:#fff;cursor:pointer}
+  .time-btn.active{background:#ffd0f2;border:2px solid #ff7dc9;color:#ff1e8f}
+  .beauty-panel{display:flex;gap:12px;align-items:center;justify-content:center;margin-top:10px}
+  .beauty-panel input[type=range]{width:140px}
+  .filter-row{display:flex;gap:8px;justify-content:center;margin-top:8px}
+  .filter-chip{padding:6px 10px;border-radius:10px;background:#fff;border:1px solid rgba(0,0,0,0.04);cursor:pointer}
+  .filter-chip.active{box-shadow:0 6px 16px rgba(0,0,0,0.06);background:#fff7fb}
+  .result-frame{width:100%;height:420px;border-radius:12px;background:linear-gradient(180deg,#fff,#fff7d6);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;border:6px solid rgba(200,220,255,0.3);position:relative}
+  .result-frame img{width:85%;height:auto;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,0.06);cursor:pointer}
+  .result-close{position:absolute;right:12px;top:12px;background:transparent;border:0;font-weight:800;cursor:pointer}
+  .sticker-palette{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+  .sticker{width:56px;height:56px;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;border:2px solid transparent;font-size:28px}
+  .sticker.selected{outline:3px solid rgba(255,200,140,0.45)}
+  .finalize-row{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:12px}
+  .color-swatch{width:36px;height:36px;border-radius:8px;cursor:pointer;border:2px solid rgba(0,0,0,0.05)}
+  .color-swatch.selected{outline:3px solid rgba(0,0,0,0.08)}
+  .history{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;justify-content:center}
+  .history img{width:110px;height:auto;border-radius:8px;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,0.06)}
+</style>
+</head>
+<body>
+
+  <!-- ⭐ TITLE WITH SHIMMER EFFECT ADDED HERE -->
+  <div class="title">
+    <div style="font-size:36px">🍋</div>
+    <div style="display:flex;flex-direction:column">
+      <h1>Lemonaire Snap</h1>
+      <div class="banner-text">Capture the Soft Glow</div>
+    </div>
+  </div>
+
+</style>
+</head>
+<body>
+  
+  <div class="stage">
+    <!-- Left camera + controls -->
+    <div class="panel">
+      <div class="preview-frame">
+        <video id="video" autoplay playsinline></video>
+        <div id="countdown" class="countdown"></div>
+      </div>
+
+      <!-- Mode B: 3 buttons -->
+      <div class="mode-row" style="margin-top:12px">
+        <button id="modePhotobooth" class="mode-btn active">📸 Photobooth</button>
+        <button id="modeBeauty" class="mode-btn">💅 Beauty</button>
+        <button id="modeFilters" class="mode-btn">✨ Filters</button>
+      </div>
+
+      <!-- Controls (shared) -->
+      <div class="controls">
+        <button id="startBtn" class="btn btn-pink">Bật Camera</button>
+        <div id="shutter" class="shutter" title="Chụp (Space)">📷</div>
+      </div>
+
+      <!-- Timer buttons (keeps active) -->
+      <div class="time-row">
+        <button class="time-btn active" data-seconds="3">3s</button>
+        <button class="time-btn" data-seconds="5">5s</button>
+        <button class="time-btn" data-seconds="10">10s</button>
+      </div>
+
+      <!-- Beauty panel (shown when Beauty mode) -->
+      <div id="beautyPanel" class="beauty-panel" style="display:none">
+        <div> Mịn <input id="smooth" type="range" min="0" max="100" value="40"></div>
+        <div> Thon <input id="slim" type="range" min="0" max="100" value="30"></div>
+      </div>
+
+      <!-- Filters panel -->
+      <div id="filtersPanel" style="display:none" class="filter-row">
+        <div class="filter-chip" data-filter="none">None</div>
+        <div class="filter-chip" data-filter="soft">Soft</div>
+        <div class="filter-chip" data-filter="warm">Warm</div>
+        <div class="filter-chip" data-filter="film">Film</div>
+      </div>
+
+      <!-- Sticker quick -->
+      <div style="text-align:center;margin-top:10px;color:#666;font-size:13px">Stickers</div>
+      <div class="sticker-palette" id="stickers">
+        <div class="sticker" data-src="♥">♥</div>
+        <div class="sticker" data-src="🍋">🍋</div>
+        <div class="sticker" data-src="✨">✨</div>
+      </div>
+
+      <div style="text-align:center;margin-top:8px;color:#666;font-size:13px">Layout (sẽ áp dụng khi Finalize)</div>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:6px">
+        <select id="layoutSelect" class="layout-select">
+          <option value="vertical">Photobooth dọc (4)</option>
+          <option value="photostrip">Photostrip</option>
+          <option value="grid2">Grid 2×2</option>
+        </select>
+      </div>
+
+    </div>
+
+    <!-- Right: result & finalize -->
+    <div class="panel">
+      <div class="result-frame">
+        <button class="result-close" id="clearResult">✕</button>
+        <div style="font-weight:800;color:#b58b00;margin-bottom:6px">Captured Moments</div>
+        <div id="resultView">
+          <div id="emptyNote" style="color:#666">Chưa có ảnh — say cheese 🍋</div>
+        </div>
+      </div>
+
+      <!-- finalize: border color choose, finalize button -->
+      <div class="finalize-row">
+        <div style="display:flex;flex-direction:column;align-items:center">
+          <div style="font-weight:700;margin-bottom:6px">Chọn màu khung</div>
+          <div style="display:flex;gap:8px">
+            <div class="color-swatch selected" data-color="#ffd9e8" style="background:#ffd9e8"></div>
+            <div class="color-swatch" data-color="#d7ffe8" style="background:#d7ffe8"></div>
+            <div class="color-swatch" data-color="#cfe9ff" style="background:#cfe9ff"></div>
+            <div class="color-swatch" data-color="#fff3a8" style="background:#fff3a8"></div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;align-items:center">
+          <div style="font-weight:700;margin-bottom:6px">Hoàn thành</div>
+          <button id="finalizeBtn" class="btn btn-pink">Tạo & Lưu</button>
+        </div>
+      </div>
+
+      <div style="margin-top:12px">
+        <div style="font-weight:700">Lịch sử</div>
+        <div class="history" id="history"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <canvas id="captureCanvas" style="display:none"></canvas>
+
+<script>
+/* --- Elements --- */
+const video = document.getElementById('video');
+const startBtn = document.getElementById('startBtn');
+const shutter = document.getElementById('shutter');
+const countdown = document.getElementById('countdown');
+const timeBtns = Array.from(document.querySelectorAll('.time-btn'));
+const modePhotobooth = document.getElementById('modePhotobooth');
+const modeBeauty = document.getElementById('modeBeauty');
+const modeFilters = document.getElementById('modeFilters');
+const beautyPanel = document.getElementById('beautyPanel');
+const filtersPanel = document.getElementById('filtersPanel');
+const smooth = document.getElementById('smooth');
+const slim = document.getElementById('slim');
+const filterChips = Array.from(document.querySelectorAll('.filter-chip'));
+const stickers = document.getElementById('stickers');
+const captureCanvas = document.getElementById('captureCanvas');
+const resultView = document.getElementById('resultView');
+const emptyNote = document.getElementById('emptyNote');
+const finalizeBtn = document.getElementById('finalizeBtn');
+const colorSwatches = Array.from(document.querySelectorAll('.color-swatch'));
+const layoutSelect = document.getElementById('layoutSelect');
+const historyDiv = document.getElementById('history');
+const clearResult = document.getElementById('clearResult');
+
+let stream = null;
+let capturedShots = []; // dataURL array newest first
+let activeSticker = null;
+let chosenDelay = 3;
+let currentMode = 'photobooth';
+let currentFilter = 'none';
+let chosenBorder = '#ffd9e8';
+
+/* --- Camera start --- */
+startBtn.onclick = async () => {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    video.srcObject = stream;
+    await video.play();
+  } catch (e) {
+    alert('Không mở được camera — kiểm tra quyền/https.');
+  }
+};
+
+/* --- Mode switching --- */
+function setMode(mode) {
+  currentMode = mode;
+  [modePhotobooth, modeBeauty, modeFilters].forEach(b => b.classList.remove('active'));
+  if (mode === 'photobooth') modePhotobooth.classList.add('active');
+  if (mode === 'beauty') { modeBeauty.classList.add('active'); beautyPanel.style.display = 'flex'; filtersPanel.style.display = 'none'; }
+  else beautyPanel.style.display = 'none';
+  if (mode === 'filters') { modeFilters.classList.add('active'); filtersPanel.style.display = 'flex'; }
+  else filtersPanel.style.display = 'none';
+}
+modePhotobooth.onclick = () => setMode('photobooth');
+modeBeauty.onclick = () => setMode('beauty');
+modeFilters.onclick = () => setMode('filters');
+
+/* --- Timer buttons keep active --- */
+timeBtns.forEach(btn => {
+  btn.onclick = () => {
+    timeBtns.forEach(x => x.classList.remove('active'));
+    btn.classList.add('active');
+    chosenDelay = parseInt(btn.dataset.seconds, 10);
+  };
+});
+
+/* --- Filter chips --- */
+filterChips.forEach(chip => {
+  chip.onclick = () => {
+    filterChips.forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    currentFilter = chip.dataset.filter;
+  };
+});
+
+/* --- Sticker selection --- */
+Array.from(stickers.querySelectorAll('.sticker')).forEach(s => {
+  s.onclick = () => {
+    Array.from(stickers.querySelectorAll('.sticker')).forEach(x => x.classList.remove('selected'));
+    s.classList.add('selected');
+    activeSticker = s.dataset.src;
+  };
+});
+
+/* --- Utility: ensure canvas same size as video to avoid blur --- */
+function ensureCanvasSize(canvas) {
+  const w = video.videoWidth || 1280;
+  const h = video.videoHeight || 720;
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+}
+
+/* --- Capture one frame with current beauty/filter/sticker settings --- */
+function captureFrame() {
+  ensureCanvasSize(captureCanvas);
+  const ctx = captureCanvas.getContext('2d');
+  const w = captureCanvas.width, h = captureCanvas.height;
+
+  // Image smoothing & high quality
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+
+  // Prepare filter: combine filter presets and light beauty
+  let filterStr = '';
+  // gentle blur for smoothing (very small)
+  const smoothVal = Math.max(0, (parseInt(smooth?.value || 40, 10) / 100) * 2); // 0..2 px
+  if (smoothVal > 0) filterStr += ` blur(${smoothVal}px)`;
+  // brightness/contrast subtle
+  filterStr += ' brightness(1.03) contrast(1.04)';
+
+  ctx.filter = filterStr.trim();
+
+  // Slim effect: scale vertically around center
+  const slimVal = 1 - ((parseInt(slim?.value || 30, 10) / 100) * 0.25); // 0.75..1.0
+  ctx.save();
+  ctx.translate(w / 2, h / 2);
+  ctx.scale(1, slimVal);
+  ctx.translate(-w / 2, -h / 2);
+  ctx.drawImage(video, 0, 0, w, h);
+  ctx.restore();
+
+  // Apply color filter overlays (non-destructive) via globalComposite if currentFilter active
+  ctx.save();
+  if (currentFilter === 'soft') {
+    ctx.globalCompositeOperation = 'soft-light';
+    ctx.fillStyle = 'rgba(255,230,240,0.06)';
+    ctx.fillRect(0, 0, w, h);
+  } else if (currentFilter === 'warm') {
+    ctx.globalCompositeOperation = 'overlay';
+    ctx.fillStyle = 'rgba(255,200,120,0.06)';
+    ctx.fillRect(0, 0, w, h);
+  } else if (currentFilter === 'film') {
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.fillStyle = 'rgba(40,20,60,0.03)';
+    ctx.fillRect(0, 0, w, h);
+  }
+  ctx.restore();
+
+  // Sticker (draw simple emoji/text)
+  if (activeSticker) {
+    ctx.save();
+    ctx.font = `${Math.round(w * 0.08)}px serif`;
+    ctx.textAlign = 'right';
+    ctx.fillText(activeSticker, w - 40, 80);
+    ctx.restore();
+  }
+
+  // Reset filter for further draws
+  ctx.filter = 'none';
+
+  return captureCanvas.toDataURL('image/png');
+}
+
+/* --- Photobooth sequence (4 shots) --- */
+async function runPhotoboothShots() {
+  if (!stream) return alert('Vui lòng bật camera trước.');
+  capturedShots = [];
+  // clear result view placeholder while shooting
+  resultView.innerHTML = '<div style="color:#666">Đang chụp...</div>';
+  for (let i = 0; i < 4; i++) {
+    // countdown
+    for (let t = chosenDelay; t > 0; t--) {
+      countdown.style.display = 'block';
+      countdown.textContent = t;
+      await new Promise(r => setTimeout(r, 1000));
+    }
+    countdown.style.display = 'none';
+    const data = captureFrame();
+    capturedShots.push(data); // push newest at end
+    // small pause
+    await new Promise(r => setTimeout(r, 350));
+  }
+  // show thumbnails in resultView
+  refreshResultThumbnails();
+}
+
+/* --- Refresh small thumbs in result view after capture --- */
+function refreshResultThumbnails() {
+  resultView.innerHTML = ''; // clear
+  // show 4 small thumbs vertically
+  const container = document.createElement('div');
+  container.style.display = 'flex';
+  container.style.flexDirection = 'column';
+  container.style.alignItems = 'center';
+  container.style.gap = '8px';
+  capturedShots.forEach(src => {
+    const img = document.createElement('img');
+    img.src = src;
+    img.style.width = '70%';
+    img.onclick = () => downloadDataURL(src, 'capture.png');
+    container.appendChild(img);
+  });
+  resultView.appendChild(container);
+}
+
+/* --- Quick capture for non-photobooth (one shot) --- */
+async function quickCaptureSingle() {
+  if (!stream) return alert('Vui lòng bật camera trước.');
+  const data = captureFrame();
+  // put as single shot
+  capturedShots = [data];
+  refreshResultThumbnails();
+}
+
+/* --- Bind shutter (click and Space) --- */
+shutter.addEventListener('click', () => {
+  if (currentMode === 'photobooth') runPhotoboothShots();
+  else quickCaptureSingle();
+});
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space') {
+    e.preventDefault();
+    if (currentMode === 'photobooth') runPhotoboothShots();
+    else quickCaptureSingle();
+  }
+});
+
+/* --- Finalize: build final according to layout and selected border color, save and show --- */
+function buildFinalAndSave() {
+  if (capturedShots.length === 0) return alert('Chưa có ảnh để tạo.');
+  // choose layout
+  const layout = layoutSelect.value; // 'vertical' | 'photostrip' | 'grid2'
+  // final canvas dims
+  let finalW = 800;
+  let finalH;
+  if (layout === 'vertical') finalH = Math.round(finalW * 3 / 2) * 4; // 4 vertical frames
+  else if (layout === 'photostrip') { finalW = 360; finalH = Math.round(finalW * 6); }
+  else if (layout === 'grid2') { finalW = 1000; finalH = 1000; } // square
+  const canvas = document.createElement('canvas');
+  canvas.width = finalW; canvas.height = finalH;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const borderColor = chosenBorder || '#ffd9e8';
+  // draw depending on layout
+  if (layout === 'vertical') {
+    const singleH = Math.round(finalW * 3 / 2);
+    for (let i = 0; i < 4; i++) {
+      const img = new Image();
+      img.src = capturedShots[i] || capturedShots[capturedShots.length - 1];
+      // draw sequentially
+      img.onload = (() => {
+        const idx = i;
+        return function () {
+          ctx.drawImage(img, 0, idx * singleH, finalW, singleH);
+          ctx.strokeStyle = borderColor;
+          ctx.lineWidth = 18;
+          ctx.strokeRect(9, idx * singleH + 9, finalW - 18, singleH - 18);
+          // when last drawn, finalize
+          if (idx === 3) finalizeCanvas();
+        };
+      })();
+    }
+  } else if (layout === 'photostrip') {
+    // tall narrow: place 4 images stacked
+    const singleH = Math.floor(finalH / 4);
+    for (let i = 0; i < 4; i++) {
+      const img = new Image();
+      img.src = capturedShots[i] || capturedShots[capturedShots.length - 1];
+      img.onload = (() => {
+        const idx = i;
+        return function () {
+          // fit cover
+          ctx.drawImage(img, 0, idx * singleH, finalW, singleH);
+          ctx.strokeStyle = borderColor;
+          ctx.lineWidth = 10;
+          ctx.strokeRect(6, idx * singleH + 6, finalW - 12, singleH - 12);
+          if (idx === 3) finalizeCanvas();
+        };
+      })();
+    }
+  } else if (layout === 'grid2') {
+    // 2x2 grid
+    const cellW = Math.floor(finalW / 2);
+    const cellH = Math.floor(finalH / 2);
+    for (let i = 0; i < 4; i++) {
+      const img = new Image();
+      img.src = capturedShots[i] || capturedShots[capturedShots.length - 1];
+      img.onload = (() => {
+        const idx = i;
+        return function () {
+          const dx = (idx % 2) * cellW;
+          const dy = Math.floor(idx / 2) * cellH;
+          ctx.drawImage(img, dx, dy, cellW, cellH);
+          ctx.strokeStyle = borderColor;
+          ctx.lineWidth = 14;
+          ctx.strokeRect(dx + 8, dy + 8, cellW - 16, cellH - 16);
+          if (idx === 3) finalizeCanvas();
+        };
+      })();
+    }
+  }
+
+  function finalizeCanvas() {
+    const finalData = canvas.toDataURL('image/png');
+    // show in resultView (replace)
+    resultView.innerHTML = '';
+    const img = document.createElement('img');
+    img.src = finalData;
+    img.onclick = () => downloadDataURL(finalData, 'lemonaire_final.png');
+    resultView.appendChild(img);
+
+    // save to localStorage history (keep up to 10)
+    try {
+      const history = JSON.parse(localStorage.getItem('lemonaire_history') || '[]');
+      history.unshift(finalData);
+      while (history.length > 10) history.pop();
+      localStorage.setItem('lemonaire_history', JSON.stringify(history));
+      renderHistory();
+    } catch (e) {
+      console.warn('storage failed', e);
+    }
+  }
+}
+
+/* --- Render history thumbnails --- */
+function renderHistory() {
+  historyDiv.innerHTML = '';
+  const history = JSON.parse(localStorage.getItem('lemonaire_history') || '[]');
+  history.forEach(src => {
+    const img = document.createElement('img');
+    img.src = src;
+    img.onclick = () => {
+      // show large
+      resultView.innerHTML = '';
+      const big = document.createElement('img');
+      big.src = src;
+      big.onclick = () => downloadDataURL(src, 'lemonaire_history.png');
+      resultView.appendChild(big);
+    };
+    historyDiv.appendChild(img);
+  });
+}
+
+/* --- Download helper --- */
+function downloadDataURL(dataurl, filename) {
+  const a = document.createElement('a');
+  a.href = dataurl;
+  a.download = filename;
+  a.click();
+}
+
+/* --- Finalize button action --- */
+finalizeBtn.onclick = () => {
+  if (capturedShots.length < 1) return alert('Chưa có ảnh. Hãy chụp trước.');
+  buildFinalAndSave();
+};
+
+/* --- Build final wrapper to allow reuse --- */
+function buildFinalAndSave() {
+  // delegate to function above
+  // use the buildFinalAndSave logic defined earlier in this script scope
+  // we define it by wrapping the finalized logic inline to keep structure consistent
+  // For readability, call the function implemented above
+  // (In this single-file code, the function is buildFinalAndSave itself)
+  // to avoid circular confusion, implement call via new function
+  (function(){ 
+    // Copy of buildFinalAndSave logic (to ensure closure scope)
+    // choose layout
+    const layout = layoutSelect.value;
+    // final canvas dims
+    let finalW = 800;
+    let finalH;
+    if (layout === 'vertical') finalH = Math.round(finalW * 3 / 2) * 4;
+    else if (layout === 'photostrip') { finalW = 360; finalH = Math.round(finalW * 6); }
+    else if (layout === 'grid2') { finalW = 1000; finalH = 1000; }
+    const canvas = document.createElement('canvas');
+    canvas.width = finalW; canvas.height = finalH;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0,0,canvas.width,canvas.height);
+    const borderColor = chosenBorder || '#ffd9e8';
+
+    if (layout === 'vertical') {
+      const singleH = Math.round(finalW * 3 / 2);
+      for (let i=0;i<4;i++){
+        const img = new Image();
+        img.src = capturedShots[i] || capturedShots[capturedShots.length-1];
+        img.onload = ((idx, image)=>function(){
+          ctx.drawImage(image,0,idx*singleH,finalW,singleH);
+          ctx.strokeStyle = borderColor; ctx.lineWidth=18;
+          ctx.strokeRect(9, idx*singleH+9, finalW-18, singleH-18);
+          if (idx===3) {
+            const finalData = canvas.toDataURL('image/png');
+            resultView.innerHTML=''; const im=document.createElement('img'); im.src=finalData; im.onclick=()=>downloadDataURL(finalData,'lemonaire_final.png'); resultView.appendChild(im);
+            // save
+            const history = JSON.parse(localStorage.getItem('lemonaire_history')||'[]'); history.unshift(finalData); while(history.length>10) history.pop(); localStorage.setItem('lemonaire_history', JSON.stringify(history)); renderHistory();
+          }
+        })(i,img);
+      }
+    } else if (layout === 'photostrip') {
+      const singleH = Math.floor(finalH/4);
+      for (let i=0;i<4;i++){
+        const img = new Image();
+        img.src = capturedShots[i] || capturedShots[capturedShots.length-1];
+        img.onload = ((idx,image)=>function(){
+          ctx.drawImage(image,0,idx*singleH,finalW,singleH);
+          ctx.strokeStyle = borderColor; ctx.lineWidth=10;
+          ctx.strokeRect(6, idx*singleH+6, finalW-12, singleH-12);
+          if (idx===3) {
+            const finalData = canvas.toDataURL('image/png');
+            resultView.innerHTML=''; const im=document.createElement('img'); im.src=finalData; im.onclick=()=>downloadDataURL(finalData,'lemonaire_final.png'); resultView.appendChild(im);
+            const history = JSON.parse(localStorage.getItem('lemonaire_history')||'[]'); history.unshift(finalData); while(history.length>10) history.pop(); localStorage.setItem('lemonaire_history', JSON.stringify(history)); renderHistory();
+          }
+        })(i,img);
+      }
+    } else if (layout === 'grid2') {
+      const cellW = Math.floor(finalW/2); const cellH = Math.floor(finalH/2);
+      for (let i=0;i<4;i++){
+        const img=new Image();
+        img.src = capturedShots[i] || capturedShots[capturedShots.length-1];
+        img.onload = ((idx,image)=>function(){
+          const dx=(idx%2)*cellW; const dy=Math.floor(idx/2)*cellH;
+          ctx.drawImage(image,dx,dy,cellW,cellH);
+          ctx.strokeStyle = borderColor; ctx.lineWidth=14;
+          ctx.strokeRect(dx+8,dy+8,cellW-16,cellH-16);
+          if (idx===3) {
+            const finalData = canvas.toDataURL('image/png');
+            resultView.innerHTML=''; const im=document.createElement('img'); im.src=finalData; im.onclick=()=>downloadDataURL(finalData,'lemonaire_final.png'); resultView.appendChild(im);
+            const history = JSON.parse(localStorage.getItem('lemonaire_history')||'[]'); history.unshift(finalData); while(history.length>10) history.pop(); localStorage.setItem('lemonaire_history', JSON.stringify(history)); renderHistory();
+          }
+        })(i,img);
+      }
+    }
+  })();
+}
+
+/* --- Color swatches logic --- */
+colorSwatches.forEach(s => {
+  s.onclick = () => {
+    colorSwatches.forEach(x => x.classList.remove('selected'));
+    s.classList.add('selected');
+    chosenBorder = s.dataset.color;
+  };
+});
+
+/* --- Clear result view --- */
+clearResult.onclick = () => {
+  resultView.innerHTML = '<div id="emptyNote" style="color:#666">Chưa có ảnh — say cheese 🍋</div>';
+};
+
+/* --- Download helper declared earlier is used --- */
+
+/* --- Render saved history on load --- */
+renderHistory();
+
+/* --- When load, try auto-start camera if user allowed previously (optional) --- */
+/* (not auto-start to respect permissions) */
+
+</script>
+</body>
+</html>
